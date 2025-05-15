@@ -32,7 +32,16 @@ uint32_t RF_Ainstein_LR_D1::packet_for_alt(float alt_m, uint8_t *buffer, uint8_t
 
     const uint16_t alt_cm = alt_m * 100;
 
-    const uint8_t snr = (alt_cm == 0xFFFF) ? 0 : 100;
+    uint8_t snr = (alt_cm == 0xFFFF) ? 0 : 100;
+    if (alt_cm > 52500) {
+        // overheats at 525 metres:
+        malfunction_alert |= 1U << 0;
+    }
+    if (alt_cm > 50000) {
+        // out of range @500m
+        snr = 0;
+        alt_cm = 146;  // bogus flag value
+    }
 
     buffer[0] = 0xEB;  // packet header msb
     buffer[1] = 0x90;  // packet header lsb
