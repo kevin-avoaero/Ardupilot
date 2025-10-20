@@ -31,7 +31,6 @@
 #include "SIM_ICM40609.h"
 #include "SIM_INA3221.h"
 #include "SIM_IS31FL3195.h"
-#include "SIM_RF_LightWareI2C_Legacy16Bit.h"
 #include "SIM_LM2755.h"
 #include "SIM_LP5562.h"
 #include "SIM_MaxSonarI2CXL.h"
@@ -43,6 +42,7 @@
 #include "SIM_Temperature_TSYS01.h"
 #include "SIM_Temperature_TSYS03.h"
 #include "SIM_TeraRangerI2C.h"
+#include "SIM_TFS20L.h"
 #include "SIM_ToshibaLED.h"
 
 #include <signal.h>
@@ -65,9 +65,6 @@ static IgnoredI2CDevice ignored;
 #if AP_SIM_TOSHIBALED_ENABLED
 static ToshibaLED toshibaled;
 #endif
-#if AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
-static LightWareI2C_Legacy16Bit lightwarei2c_legacy16bit;
-#endif  // AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
 #if AP_SIM_MAXSONAR_I2C_XL_ENABLED
 static MaxSonarI2CXL maxsonari2cxl;
 static MaxSonarI2CXL maxsonari2cxl_2;
@@ -126,6 +123,16 @@ static TeraRangerI2C terarangeri2c;
 static AS5600 as5600;  // AoA sensor
 #endif  // AP_SIM_AS5600_ENABLED
 
+#if AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
+    { 0, 0x66, lightwarei2c_legacy16bit },  // RNGFNDx_TYPE = 7, RNGFNDx_ADDR = 0x66
+#endif  // AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
+#if AP_SIM_TFS20L_ENABLED
+static TFS20L tfs20l;  // Benewake TFS20L rangefinder
+#if AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
+    { 0, 0x66, lightwarei2c_legacy16bit },  // RNGFNDx_TYPE = 7, RNGFNDx_ADDR = 0x66
+#endif  // AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
+#endif  // AP_SIM_TFS20L_ENABLED
+
 struct i2c_device_at_address {
     uint8_t bus;
     uint8_t addr;
@@ -137,6 +144,12 @@ struct i2c_device_at_address {
 #if AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
     { 0, 0x66, lightwarei2c_legacy16bit },  // RNGFNDx_TYPE = 7, RNGFNDx_ADDR = 0x66
 #endif  // AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
+#if AP_SIM_TFS20L_ENABLED
+    { 0, 0x10, tfs20l },          // RNGFNDx_TYPE = 45, RNGFNDx_ADDR = 16
+#if AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
+    { 0, 0x66, lightwarei2c_legacy16bit },  // RNGFNDx_TYPE = 7, RNGFNDx_ADDR = 0x66
+#endif  // AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
+#endif  // AP_SIM_TFS20L_ENABLED
 #if AP_SIM_MAXSONAR_I2C_XL_ENABLED
     { 0, 0x70, maxsonari2cxl },   // RNGFNDx_TYPE = 2, RNGFNDx_ADDR = 112
 #endif
