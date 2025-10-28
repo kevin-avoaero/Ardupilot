@@ -122,7 +122,7 @@ private:
      * Limit acceleration so that change of velocity output by avoidance library is controlled
      * This helps reduce jerks and sudden movements in the vehicle
      */
-    void limit_accel_neu_cm(const Vector3f &original_vel, Vector3f &modified_vel, float dt);
+    void limit_accel_NEU_cm(const Vector3f &original_vel, Vector3f &modified_vel, float dt);
 
     /*
      * Adjusts the desired velocity for the circular fence.
@@ -221,7 +221,7 @@ private:
     bool _proximity_alt_enabled = true; // true if proximity sensor based avoidance is enabled based on altitude
     uint32_t _last_limit_time;          // the last time a limit was active
     uint32_t _last_log_ms;              // the last time simple avoidance was logged
-    Vector3f _prev_avoid_vel_neu_cms;           // copy of avoidance adjusted velocity
+    Vector3f _prev_avoid_vel_neu_cms;   // copy of avoidance adjusted velocity
 
     static AC_Avoid *_singleton;
 };

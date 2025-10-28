@@ -181,12 +181,12 @@ void AC_Avoid::adjust_velocity_fence(float kP, float accel_cmss, Vector3f &desir
 
     // check for vertical fence
     float desired_velocity_z_cms = desired_vel_neu_cms.z;
-    float desired_backup_vel_u_cm = 0.0f;
-    adjust_velocity_z(kP_z, accel_z_cmss, desired_velocity_z_cms, desired_backup_vel_u_cm, dt);
+    float desired_backup_vel_u_cms = 0.0f;
+    adjust_velocity_z(kP_z, accel_z_cmss, desired_velocity_z_cms, desired_backup_vel_u_cms, dt);
 
     // Desired backup velocity is sum of maximum velocity component in each quadrant 
     const Vector2f desired_backup_vel_ne_cms = quad_1_back_vel_ne_cms + quad_2_back_vel_ne_cms + quad_3_back_vel_ne_cms + quad_4_back_vel_ne_cms;
-    backup_vel_neu_cms = Vector3f{desired_backup_vel_ne_cms.x, desired_backup_vel_ne_cms.y, desired_backup_vel_u_cm};
+    backup_vel_neu_cms = Vector3f{desired_backup_vel_ne_cms.x, desired_backup_vel_ne_cms.y, desired_backup_vel_u_cms};
     desired_vel_neu_cms = Vector3f{desired_velocity_ne_cms.x, desired_velocity_ne_cms.y, desired_velocity_z_cms};
 }
 
@@ -229,14 +229,14 @@ void AC_Avoid::adjust_velocity(Vector3f &desired_vel_neu_cms, bool &backing_up, 
     
     // Desired backup velocity is sum of maximum velocity component in each quadrant
     const Vector2f desired_backup_vel_ne_cms = quad_1_back_vel_ne_cms + quad_2_back_vel_ne_cms + quad_3_back_vel_ne_cms + quad_4_back_vel_ne_cms;
-    const float desired_backup_vel_u_cm = back_vel_down_cms + back_vel_up_cms;
-    Vector3f desired_backup_vel_neu_cm{desired_backup_vel_ne_cms.x, desired_backup_vel_ne_cms.y, desired_backup_vel_u_cm};
+    const float desired_backup_vel_u_cms = back_vel_down_cms + back_vel_up_cms;
+    Vector3f desired_backup_vel_neu_cm{desired_backup_vel_ne_cms.x, desired_backup_vel_ne_cms.y, desired_backup_vel_u_cms};
 
-    const float _backup_speed_max_ne_cms = _backup_speed_max_ne_ms * 100.0;
-    if (!desired_backup_vel_neu_cm.xy().is_zero() && is_positive(_backup_speed_max_ne_cms)) {
+    const float backup_speed_max_ne_cms = _backup_speed_max_ne_ms * 100.0;
+    if (!desired_backup_vel_neu_cm.xy().is_zero() && is_positive(backup_speed_max_ne_cms)) {
         backing_up = true;
         // Constrain horizontal backing away speed
-        desired_backup_vel_neu_cm.xy().limit_length(_backup_speed_max_ne_cms);
+        desired_backup_vel_neu_cm.xy().limit_length(backup_speed_max_ne_cms);
 
         // let user take control if they are backing away at a greater speed than what we have calculated
         // this has to be done for x,y,z separately. For eg, user is doing fine in "x" direction but might need backing up in "y".
@@ -256,12 +256,12 @@ void AC_Avoid::adjust_velocity(Vector3f &desired_vel_neu_cms, bool &backing_up, 
         }
     }
 
-    const float _backup_speed_max_u_cms = _backup_speed_max_u_ms * 100.0;
-    if (!is_zero(desired_backup_vel_neu_cm.z) && is_positive(_backup_speed_max_u_cms)) {
+    const float backup_speed_max_u_cms = _backup_speed_max_u_ms * 100.0;
+    if (!is_zero(desired_backup_vel_neu_cm.z) && is_positive(backup_speed_max_u_cms)) {
         backing_up = true;
 
         // Constrain vertical backing away speed
-        desired_backup_vel_neu_cm.z = constrain_float(desired_backup_vel_neu_cm.z, -_backup_speed_max_u_cms, _backup_speed_max_u_cms);
+        desired_backup_vel_neu_cm.z = constrain_float(desired_backup_vel_neu_cm.z, -backup_speed_max_u_cms, backup_speed_max_u_cms);
 
         if (!is_zero(desired_backup_vel_neu_cm.z)) {
             if (is_positive(desired_backup_vel_neu_cm.z)) {
@@ -273,7 +273,7 @@ void AC_Avoid::adjust_velocity(Vector3f &desired_vel_neu_cms, bool &backing_up, 
     }
 
     // limit acceleration
-    limit_accel_neu_cm(desired_vel_original_neu_cms, desired_vel_neu_cms, dt);
+    limit_accel_NEU_cm(desired_vel_original_neu_cms, desired_vel_neu_cms, dt);
 
     if (desired_vel_original_neu_cms != desired_vel_neu_cms) {
         _last_limit_time = AP_HAL::millis();
@@ -303,7 +303,7 @@ void AC_Avoid::adjust_velocity(Vector3f &desired_vel_neu_cms, bool &backing_up, 
 * Limit acceleration so that change of velocity output by avoidance library is controlled
 * This helps reduce jerks and sudden movements in the vehicle
 */
-void AC_Avoid::limit_accel_neu_cm(const Vector3f &original_vel_neu_cms, Vector3f &modified_vel_neu_cms, float dt)
+void AC_Avoid::limit_accel_NEU_cm(const Vector3f &original_vel_neu_cms, Vector3f &modified_vel_neu_cms, float dt)
 {
     if (original_vel_neu_cms == modified_vel_neu_cms || is_zero(_accel_max_mss) || !is_positive(dt)) {
         // we can't limit accel if any of these conditions are true
@@ -545,9 +545,9 @@ void AC_Avoid::adjust_roll_pitch_rad(float &roll_rad, float &pitch_rad, float ve
 /*
  * Note: This method is used to limit velocity horizontally only 
  * Limits the component of desired_vel in the direction of the unit vector
- * limit_direction to be at most the maximum speed permitted by the limit_distance_cm.
+ * limit_direction_ne to be at most the maximum speed permitted by the limit_distance.
  *
- * The function is unit-agnostic — accel, desired_vel, and limit_distance
+ * The function is unit-agnostic — accel, desired_vel_ne, and limit_direction_ne
  * must all use the same base unit (e.g. m, cm) for correct scaling.
  *
  * Uses velocity adjustment idea from Randy's second email on this thread:
@@ -566,7 +566,10 @@ void AC_Avoid::limit_velocity_NE(float kP, float accel, Vector2f &desired_vel_ne
 
 /*
  * Note: This method is used to limit velocity horizontally and vertically given a 3D desired velocity vector 
- * Limits the component of desired_vel_cms in the direction of the obstacle_vector_neu based on the passed value of "margin"
+ * Limits the component of desired_vel_neu in the direction of the obstacle_vector_neu based on the passed value of "margin"
+ *
+ * The function is unit-agnostic — accel, desired_vel_neu, obstacle_vector_neu, margin, and accel_u
+ * must all use the same base unit (e.g. m, cm) for correct scaling.
  */
 void AC_Avoid::limit_velocity_NEU(float kP, float accel, Vector3f &desired_vel_neu, const Vector3f& obstacle_vector_neu, float margin, float kP_z, float accel_u, float dt) const
 {  
@@ -576,15 +579,15 @@ void AC_Avoid::limit_velocity_NEU(float kP, float accel, Vector3f &desired_vel_n
     }
     // create a margin length vector in the direction of desired_vel_cms
     // this will create larger margin towards the direction vehicle is travelling in
-    const Vector3f margin_vector_neu_cm = desired_vel_neu.normalized() * margin;
-    const Vector2f limit_direction_ne_cm{obstacle_vector_neu.x, obstacle_vector_neu.y};
+    const Vector3f margin_vector_neu = desired_vel_neu.normalized() * margin;
+    const Vector2f limit_direction_ne{obstacle_vector_neu.x, obstacle_vector_neu.y};
     
-    if (!limit_direction_ne_cm.is_zero()) {
-        const float distance_from_fence_xy = MAX((limit_direction_ne_cm.length() - Vector2f{margin_vector_neu_cm.x, margin_vector_neu_cm.y}.length()), 0.0f);
-        Vector2f velocity_ne_cms{desired_vel_neu.x, desired_vel_neu.y};
-        limit_velocity_NE(kP, accel, velocity_ne_cms, limit_direction_ne_cm.normalized(), distance_from_fence_xy, dt);
-        desired_vel_neu.x = velocity_ne_cms.x;
-        desired_vel_neu.y = velocity_ne_cms.y;
+    if (!limit_direction_ne.is_zero()) {
+        const float distance_from_fence_xy = MAX((limit_direction_ne.length() - Vector2f{margin_vector_neu.x, margin_vector_neu.y}.length()), 0.0f);
+        Vector2f velocity_ne{desired_vel_neu.x, desired_vel_neu.y};
+        limit_velocity_NE(kP, accel, velocity_ne, limit_direction_ne.normalized(), distance_from_fence_xy, dt);
+        desired_vel_neu.x = velocity_ne.x;
+        desired_vel_neu.y = velocity_ne.y;
     }
     
     if (is_zero(desired_vel_neu.z) || is_zero(obstacle_vector_neu.z)) {
@@ -602,8 +605,8 @@ void AC_Avoid::limit_velocity_NEU(float kP, float accel, Vector3f &desired_vel_n
     const float velocity_original_u = desired_vel_neu.z;
     const float speed_u = fabsf(desired_vel_neu.z);
 
-    // obstacle_vector_neu.z and margin_vector_neu_cm.z should be in same direction as checked above
-    const float dist_u = MAX(fabsf(obstacle_vector_neu.z) - fabsf(margin_vector_neu_cm.z), 0.0f); 
+    // obstacle_vector_neu.z and margin_vector_neu.z should be in same direction as checked above
+    const float dist_u = MAX(fabsf(obstacle_vector_neu.z) - fabsf(margin_vector_neu.z), 0.0f); 
     if (is_zero(dist_u)) {
         // eliminate any vertical velocity 
         desired_vel_neu.z = 0.0f;
@@ -1240,7 +1243,7 @@ void AC_Avoid::adjust_velocity_proximity(float kP, float accel_cmss, Vector3f &d
 
     for (uint8_t i = 0; i<obstacle_num; i++) {
         // get obstacle from proximity library
-        Vector3f vector_to_obstacle_neu; // todo: is this NED or NEU??
+        Vector3f vector_to_obstacle_neu;
         if (!_proximity.get_obstacle(i, vector_to_obstacle_neu)) {
             // this one is not valid
             continue;
