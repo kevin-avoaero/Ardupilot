@@ -1,6 +1,7 @@
 #include "SIM_TFS20L.h"
 #include "SITL/SIM_Aircraft.h"
 #include <AP_Math/AP_Math.h>
+#include <cmath>
 
 #if AP_SIM_TFS20L_ENABLED
 
@@ -21,6 +22,14 @@ void TFS20L::update(const class Aircraft &aircraft)
 {
     // Get range and convert to cm for checking limits
     rangefinder_range = aircraft.rangefinder_range();
+    
+    // Check for invalid readings first (infinite or negative)
+    if (rangefinder_range <= 0 || rangefinder_range > (MAX_DIST_CM * 0.01f)) {
+        rangefinder_range = 0;  // Will trigger out of range
+        strength = 0;          // Low strength for invalid reading
+        return;
+    }
+    
     const uint16_t range_cm = rangefinder_range * 100.0f;
     
     // Apply real sensor limits
