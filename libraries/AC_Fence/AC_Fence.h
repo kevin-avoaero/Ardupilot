@@ -256,7 +256,7 @@ private:
     AP_Float        _alt_max_m;         // altitude upper limit in meters
     AP_Float        _alt_min_m;         // altitude lower limit in meters
     AP_Float        _circle_radius_m;   // circle fence radius in meters
-    AP_Float        _margin_m;        // distance in meters that autopilot's should maintain from the fence to avoid a breach
+    AP_Float        _margin_m;          // distance in meters that autopilot's should maintain from the fence to avoid a breach
     AP_Float        _margin_ne_m;       // distance in meters that autopilot's should maintain from the horizontal fence to avoid a breach
     AP_Int8         _total;             // number of polygon points saved in eeprom
     AP_Int8         _ret_rally;         // return to fence return point or rally point/home
