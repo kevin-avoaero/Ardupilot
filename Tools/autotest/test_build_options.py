@@ -407,6 +407,9 @@ class TestBuildOptions(object):
             feature_define_whitelist.add(r'AP_RELAY_ENABLED')
             feature_define_whitelist.add(r'AP_RC_CHANNEL_AUX_FUNCTION_STRINGS_ENABLED')
 
+        if target.lower() not in ["AP_Periph"]:
+            feature_define_whitelist.add(r'AP_PERIPH_.*')
+
         for some_re in feature_define_whitelist:
             if re.match(some_re, define):
                 return True
