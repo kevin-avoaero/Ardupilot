@@ -124,13 +124,11 @@ static AS5600 as5600;  // AoA sensor
 #endif  // AP_SIM_AS5600_ENABLED
 
 #if AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
-    { 0, 0x66, lightwarei2c_legacy16bit },  // RNGFNDx_TYPE = 7, RNGFNDx_ADDR = 0x66
+static LightwareI2CLegacy16bit lightwarei2c_legacy16bit;  // Lightware rangefinder
 #endif  // AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
+
 #if AP_SIM_TFS20L_ENABLED
 static TFS20L tfs20l;  // Benewake TFS20L rangefinder
-#if AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
-    { 0, 0x66, lightwarei2c_legacy16bit },  // RNGFNDx_TYPE = 7, RNGFNDx_ADDR = 0x66
-#endif  // AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
 #endif  // AP_SIM_TFS20L_ENABLED
 
 struct i2c_device_at_address {
@@ -145,10 +143,7 @@ struct i2c_device_at_address {
     { 0, 0x66, lightwarei2c_legacy16bit },  // RNGFNDx_TYPE = 7, RNGFNDx_ADDR = 0x66
 #endif  // AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
 #if AP_SIM_TFS20L_ENABLED
-    { 0, 0x10, tfs20l },          // RNGFNDx_TYPE = 45, RNGFNDx_ADDR = 16
-#if AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
-    { 0, 0x66, lightwarei2c_legacy16bit },  // RNGFNDx_TYPE = 7, RNGFNDx_ADDR = 0x66
-#endif  // AP_SIM_RF_LIGHTWAREI2C_LEGACY16BIT_ENABLED
+    { 0, 0x10, tfs20l },          // RNGFNDx_TYPE = 46, RNGFNDx_ADDR = 0x10
 #endif  // AP_SIM_TFS20L_ENABLED
 #if AP_SIM_MAXSONAR_I2C_XL_ENABLED
     { 0, 0x70, maxsonari2cxl },   // RNGFNDx_TYPE = 2, RNGFNDx_ADDR = 112
