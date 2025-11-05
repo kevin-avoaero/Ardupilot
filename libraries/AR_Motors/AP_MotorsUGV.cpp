@@ -17,6 +17,8 @@
 #include <GCS_MAVLink/GCS.h>
 #include "AP_MotorsUGV.h"
 #include <AP_Relay/AP_Relay.h>
+#include <AP_BattMonitor/AP_BattMonitor.h>
+#include <AP_Scheduler/AP_Scheduler.h>
 
 #define SERVO_MAX 4500  // This value represents 45 degrees and is just an arbitrary representation of servo max travel.
 
@@ -126,6 +128,22 @@ const AP_Param::GroupInfo AP_MotorsUGV::var_info[] = {
     // @Increment: 0.1
     // @User: Standard
     AP_GROUPINFO("REV_DELAY", 15, AP_MotorsUGV, _reverse_delay, 0),
+
+    // @Param: BAT_CURR_MAX
+    // @DisplayName: Motor Current Max
+    // @Description: Maximum current over which maximum throttle is limited (0 = Disabled)
+    // @Range: 0 200
+    // @Units: A
+    // @User: Advanced
+    AP_GROUPINFO("BAT_CURR_MAX", 16, AP_MotorsUGV, _batt_current_max, 0),
+
+    // @Param: BAT_CURR_TC
+    // @DisplayName: Motor Current Max Time Constant
+    // @Description: Time constant used to limit the smooth current readings
+    // @Range: 0 10
+    // @Units: s
+    // @User: Advanced
+    AP_GROUPINFO("BAT_CURR_TC", 17, AP_MotorsUGV, _batt_current_time_constant, 5.0f),
     
     AP_GROUPEND
 };
@@ -984,6 +1002,34 @@ void AP_MotorsUGV::output_omni(bool armed, float steering, float throttle, float
     }
 }
 
+// return current_limit as a number from 0 ~ 1 in the range throttle_min to throttle_max
+float AP_MotorsUGV::get_current_limit_max_throttle(float dt)
+{
+#if AP_BATTERY_ENABLED
+    AP_BattMonitor &battery = AP::battery();
+
+    float _batt_current;
+
+    if (_batt_current_max <= 0 || // return maximum if current limiting is disabled
+        !hal.util->get_soft_armed() || // remove throttle limit if disarmed
+        !battery.current_amps(_batt_current)) { // no current monitoring is available
+        _throttle_limit = 1.0f;
+        return 1.0f;
+    }
+
+    float batt_current_ratio = _batt_current / _batt_current_max;
+
+    _throttle_limit += (dt / (dt + _batt_current_time_constant)) * (1.0f - batt_current_ratio);
+
+    // throttle limit drops to 5% minimum when over current
+    _throttle_limit = constrain_float(_throttle_limit, 0.05f, 1.0f);
+
+    return _throttle_limit;
+#else
+    return 1.0f;
+#endif
+}
+
 // output throttle value to main throttle channel, left throttle or right throttle.  throttle should be scaled from -100 to 100
 void AP_MotorsUGV::output_throttle(SRV_Channel::Function function, float throttle, float dt)
 {
@@ -992,11 +1038,25 @@ void AP_MotorsUGV::output_throttle(SRV_Channel::Function function, float throttl
         return;
     }
 
+    // get dt from scheduler if not provided (dt <= 0)
+    // fallback to 50Hz if scheduler rate unavailable
+    if (dt <= 0.0f) {
+        dt = 0.02f;
+        const uint16_t loop_hz = AP::scheduler().get_loop_rate_hz();
+        if (loop_hz > 0) {
+            dt = 1.0f / float(loop_hz);
+        }
+    }
+
     // constrain and scale output
     throttle = get_scaled_throttle(throttle);
 
     // apply rate control
     throttle = get_rate_controlled_throttle(function, throttle, dt);
+
+    // apply current limiting
+    const float current_limit_max = get_current_limit_max_throttle(dt);
+    throttle = constrain_float(throttle, -100.0f * current_limit_max, 100.0f * current_limit_max);
 
     // set relay if necessary
 #if AP_RELAY_ENABLED
