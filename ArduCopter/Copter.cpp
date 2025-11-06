@@ -139,7 +139,7 @@ const AP_Scheduler::Task Copter::scheduler_tasks[] = {
     // check if we've landed or crashed
     FAST_TASK(update_land_and_crash_detectors),
     // surface tracking update
-    FAST_TASK(update_rangefinder_terrain_offset),
+    FAST_TASK(update_rangefinder_terrain),
 #if HAL_MOUNT_ENABLED
     // camera mount's fast update
     FAST_TASK_CLASS(AP_Mount, &copter.camera_mount, update_fast),

@@ -30,7 +30,7 @@ public:
     float alt_glitch_protected_m;           // last glitch protected altitude
     int8_t glitch_count;                    // non-zero number indicates rangefinder is glitching
     uint32_t glitch_cleared_ms;             // system time glitch cleared
-    float terrain_offset_m;                 // filtered terrain offset (e.g. terrain's height above EKF origin)
+    float terrain_u_m;                      // filtered terrain offset (e.g. terrain's height above EKF origin)
 
 private:
 #if HAL_LOGGING_ENABLED
