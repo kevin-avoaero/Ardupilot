@@ -981,7 +981,7 @@ private:
     void read_rangefinder(void);
     bool rangefinder_alt_ok() const;
     bool rangefinder_up_ok() const;
-    void update_rangefinder_terrain_offset();
+    void update_rangefinder_terrain();
 
     // takeoff_check.cpp
     void takeoff_check();
