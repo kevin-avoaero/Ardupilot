@@ -76,7 +76,7 @@ void AP_SurfaceDistance::update()
     // glitches clear after RANGEFINDER_GLITCH_NUM_SAMPLES samples in a row.
     // glitch_cleared_ms is set so surface tracking (or other consumers) can trigger a target reset
     const float glitch_m = alt_m - alt_glitch_protected_m;
-    bool reset_terrain_offset = false;
+    bool reset_terrain = false;
     if (glitch_m >= RANGEFINDER_GLITCH_ALT_M) {
         glitch_count = MAX(glitch_count+1, 1);
         status |= (uint8_t)Surface_Distance_Status::Glitch_Detected;
@@ -92,7 +92,7 @@ void AP_SurfaceDistance::update()
         glitch_count = 0;
         alt_glitch_protected_m = alt_m;
         glitch_cleared_ms = now;
-        reset_terrain_offset = true;
+        reset_terrain = true;
     }
 
     // filter rangefinder altitude
@@ -101,7 +101,7 @@ void AP_SurfaceDistance::update()
         if (timed_out) {
             // reset filter if we haven't used it within the last second
             alt_m_filt.reset(alt_m);
-            reset_terrain_offset = true;
+            reset_terrain = true;
             status |= (uint8_t)Surface_Distance_Status::Stale_Data;
         } else {
             // TODO: When we apply this library in plane we will need to be able to set the filter freq
@@ -118,13 +118,13 @@ void AP_SurfaceDistance::update()
     }
 
     // handle reset of terrain offset
-    if (reset_terrain_offset) {
+    if (reset_terrain) {
         if (rotation == ROTATION_PITCH_90) {
             // upward facing
-            terrain_offset_m = inertial_alt_m + alt_m;
+            terrain_u_m = inertial_alt_m + alt_m;
         } else {
             // assume downward facing
-            terrain_offset_m = inertial_alt_m - alt_m;
+            terrain_u_m = inertial_alt_m - alt_m;
         }
     }
 #if HAL_LOGGING_ENABLED
@@ -179,7 +179,7 @@ void AP_SurfaceDistance::Log_Write(void) const
                                 status,
                                 (float)alt_m,
                                 (float)alt_m_filt.get(),
-                                (float)terrain_offset_m
+                                (float)terrain_u_m
                                 );
 }
 #endif  // HAL_LOGGING_ENABLED
